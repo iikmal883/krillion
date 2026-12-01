@@ -2048,7 +2048,7 @@
 
       try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 5500);
+        const timer = setTimeout(() => controller.abort(), 7000);
 
         const url = new URL(APPS_SCRIPT_AI_URL);
         url.searchParams.set('category', questionObj.category);
@@ -3859,6 +3859,14 @@
 
 <script id="krillion-v9">
 (() => {
+  /* AI judge: if the first try fails or times out (busy / cold start), quietly try once more */
+  const _aiOnce = evaluateAnswerWithAI;
+  evaluateAnswerWithAI = async function (q, raw) {
+    let res = await _aiOnce(q, raw);
+    if (res.source === 'ai-error') { await new Promise(r => setTimeout(r, 400)); res = await _aiOnce(q, raw); }
+    return res;
+  };
+
   /* wake the AI judge up early (removes the cold-start delay) */
   try { fetch(APPS_SCRIPT_AI_URL).catch(() => {}); } catch (e) {}
 
@@ -3932,20 +3940,29 @@
     const wrap = f => [-H, 0, H].forEach(f);          // draw each object 3x so the scroll loops with no seam
 
     for (let i = 0; i < 7; i++) { const x = r() * w, y = r() * H, rx = (w * (.15 + r() * .2)) | 0, ry = (h * (.15 + r() * .15)) | 0; wrap(o => E(x | 0, (y + o) | 0, rx, ry, '#071a2e')); }
+    // stone ledges on the left/right walls, a little coral growing on top of them
     const RC = ['#0c2a45', '#143a58', '#1f5272', '#2e6a89'];
-    for (let i = 0; i < 80; i++) {
-      const cx = r() * w | 0, cy = r() * H | 0, rx = 4 + r() * 13 | 0, ry = 3 + r() * 7 | 0, k = Math.floor(r() * 3);
-      wrap(o => { E(cx, cy + o, rx, ry, RC[k]); E(cx - (rx * .25 | 0), cy + o - (ry * .3 | 0), rx * .6 | 0, ry * .5 | 0, RC[k + 1]); });
-    }
-    const CC = ['#d9783c', '#c4553a', '#3aa6b5', '#4f7fc8', '#e0a63a', '#2f8f9d'];
+    const CC = ['#d9783c', '#c4553a', '#3aa6b5', '#4f7fc8', '#e0a63a'];
     const branch = (x, y, len, a, d, c, rr) => {
       const x1 = x + Math.cos(a) * len, y1 = y + Math.sin(a) * len;
       L(x, y, x1, y1, c);
-      if (d > 0) { branch(x1, y1, len * .72, a - .45 - rr() * .35, d - 1, c, rr); branch(x1, y1, len * .72, a + .45 + rr() * .35, d - 1, c, rr); }
+      if (d > 0) { branch(x1, y1, len * .7, a - .5 - rr() * .3, d - 1, c, rr); branch(x1, y1, len * .7, a + .5 + rr() * .3, d - 1, c, rr); }
     };
-    for (let i = 0; i < 40; i++) {
-      const x = r() * w, y = r() * H, len = 7 + r() * 8, seed = 100 + i;
-      wrap(o => branch(x, y + o, len, -Math.PI / 2, 3, CC[i % CC.length], rng(seed)));
+    const N = 6;
+    for (let i = 0; i < N; i++) {
+      const dir = i % 2 === 0 ? 1 : -1, bx = dir > 0 ? 0 : w, y = ((i + .3 + r() * .4) * H / N) | 0;
+      const rw = 11 + (r() * 9 | 0), rh = 5 + (r() * 4 | 0), k = Math.floor(r() * 2);
+      const parts = [
+        { x: bx + dir * rw * .3, y: y, rx: rw, ry: rh },
+        { x: bx + dir * rw * .95, y: y + rh * .45, rx: rw * .65, ry: rh * .65 },
+        { x: bx + dir * rw * .2, y: y - rh * .7, rx: rw * .55, ry: rh * .6 }
+      ];
+      const tops = [parts[2], parts[1]].map(q => ({ x: q.x | 0, y: (q.y - q.ry + 2) | 0 }));
+      const cor = tops.slice(0, 1 + (r() < .5 ? 1 : 0)).map((t, j) => ({ t, c: CC[(i + j) % CC.length], len: 4 + r() * 3, seed: 300 + i * 3 + j }));
+      wrap(o => {
+        parts.forEach(q => { E(q.x | 0, (q.y + o) | 0, q.rx | 0, q.ry | 0, RC[k]); E((q.x - dir * q.rx * .2) | 0, (q.y + o - q.ry * .3) | 0, (q.rx * .6) | 0, (q.ry * .5) | 0, RC[k + 1]); });
+        cor.forEach(c => branch(c.t.x, c.t.y + o, c.len, -Math.PI / 2, 2, c.c, rng(c.seed)));
+      });
     }
 
     fish = Array.from({ length: 22 }, (_, i) => ({
@@ -3976,7 +3993,7 @@
     const dt = Math.min(2.5, (now - lastT) / 16.67); lastT = now;
     if (!document.hidden && w) {
       const sp = typeof diveBurstSpeed === 'number' ? diveBurstSpeed : 0;
-      cam = mod(cam + (0.02 + sp * 0.9) * dt, H);     // slow drift always, fast scroll while diving
+      cam = mod(cam + sp * 1.1 * dt, H);     // still while answering; scrolls only during the dive (speed = points)
       g.clearRect(0, 0, w, h);
       g.drawImage(sc, 0, -cam);
       g.drawImage(sc, 0, H - cam);
