@@ -3910,45 +3910,80 @@
   const sp = t => t.split(',').map(x => x.trim()).filter(Boolean);
   NQ.forEach(r => QUESTIONS.push({ category: r[0], prompt: r[1], answers: { 1: sp(r[2]), 2: sp(r[3]), 3: sp(r[4]), 4: sp(r[5]), 5: sp(r[6]) } }));
 
-  /* ---------- pixel-art deep-sea wallpaper (coral, rocks, fish, scanlines) ---------- */
+  /* ---------- pixel-art deep-sea wallpaper: scrolls down with every dive, fish swim ---------- */
   const S = 4, cv = document.createElement('canvas');
   cv.id = 'pixel-bg';
   document.body.prepend(cv);
   const g = cv.getContext('2d');
+  const sc = document.createElement('canvas'), sg = sc.getContext('2d');
   const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  let lastW = 0;
+  const mod = (a, n) => ((a % n) + n) % n;
+  let w = 0, h = 0, H = 0, lastW = 0, cam = 0, fish = [];
+
   function paint() {
-    const w = Math.ceil(innerWidth / S), h = Math.ceil(innerHeight / S);
-    cv.width = w; cv.height = h; lastW = innerWidth;
+    w = Math.ceil(innerWidth / S); h = Math.ceil(innerHeight / S); H = h * 3; lastW = innerWidth;
+    cv.width = w; cv.height = h; sc.width = w; sc.height = H;
+    g.imageSmoothingEnabled = false;
     const r = rng(11);
-    const P = (x, y, c) => { g.fillStyle = c; g.fillRect(x | 0, y | 0, 1, 1); };
+    const P = (x, y, c) => { sg.fillStyle = c; sg.fillRect(x | 0, y | 0, 1, 1); };
     const L = (x0, y0, x1, y1, c) => { x0 |= 0; y0 |= 0; x1 |= 0; y1 |= 0; let dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, e = dx - dy, n = 0;
       for (;;) { P(x0, y0, c); P(x0 + 1, y0, c); if ((x0 === x1 && y0 === y1) || n++ > 400) break; const e2 = 2 * e; if (e2 > -dy) { e -= dy; x0 += sx; } if (e2 < dx) { e += dx; y0 += sy; } } };
-    const E = (cx, cy, rx, ry, c) => { g.fillStyle = c; for (let y = -ry; y <= ry; y++) { const k = Math.round(rx * Math.sqrt(1 - (y * y) / (ry * ry))); g.fillRect(cx - k, cy + y, 2 * k + 1, 1); } };
-    // dark cave masses
-    E(w * .78, h * .42, w * .3, h * .3, '#071a2e'); E(w * .1, h * .7, w * .25, h * .22, '#081c30');
-    // rocks
+    const E = (cx, cy, rx, ry, c) => { sg.fillStyle = c; for (let y = -ry; y <= ry; y++) { const k = Math.round(rx * Math.sqrt(1 - (y * y) / (ry * ry))); sg.fillRect(cx - k, cy + y, 2 * k + 1, 1); } };
+    const wrap = f => [-H, 0, H].forEach(f);          // draw each object 3x so the scroll loops with no seam
+
+    for (let i = 0; i < 7; i++) { const x = r() * w, y = r() * H, rx = (w * (.15 + r() * .2)) | 0, ry = (h * (.15 + r() * .15)) | 0; wrap(o => E(x | 0, (y + o) | 0, rx, ry, '#071a2e')); }
     const RC = ['#0c2a45', '#143a58', '#1f5272', '#2e6a89'];
-    for (let i = 0; i < 26; i++) {
-      const cx = r() * w, cy = h * (.5 + r() * .55), rx = 4 + r() * 13, ry = 3 + r() * 7, k = Math.floor(r() * 3);
-      E(cx | 0, cy | 0, rx | 0, ry | 0, RC[k]); E((cx - rx * .25) | 0, (cy - ry * .3) | 0, (rx * .6) | 0, (ry * .5) | 0, RC[k + 1]);
+    for (let i = 0; i < 80; i++) {
+      const cx = r() * w | 0, cy = r() * H | 0, rx = 4 + r() * 13 | 0, ry = 3 + r() * 7 | 0, k = Math.floor(r() * 3);
+      wrap(o => { E(cx, cy + o, rx, ry, RC[k]); E(cx - (rx * .25 | 0), cy + o - (ry * .3 | 0), rx * .6 | 0, ry * .5 | 0, RC[k + 1]); });
     }
-    // coral branches
     const CC = ['#d9783c', '#c4553a', '#3aa6b5', '#4f7fc8', '#e0a63a', '#2f8f9d'];
-    const branch = (x, y, len, a, d, c) => {
+    const branch = (x, y, len, a, d, c, rr) => {
       const x1 = x + Math.cos(a) * len, y1 = y + Math.sin(a) * len;
       L(x, y, x1, y1, c);
-      if (d > 0) { branch(x1, y1, len * .72, a - .45 - r() * .35, d - 1, c); branch(x1, y1, len * .72, a + .45 + r() * .35, d - 1, c); }
+      if (d > 0) { branch(x1, y1, len * .72, a - .45 - rr() * .35, d - 1, c, rr); branch(x1, y1, len * .72, a + .45 + rr() * .35, d - 1, c, rr); }
     };
-    for (let i = 0; i < 12; i++) branch(r() * w, h * (.72 + r() * .26), 7 + r() * 8, -Math.PI / 2 + (r() - .5) * .4, 3, CC[i % CC.length]);
-    // small fish
-    for (let i = 0; i < 6; i++) {
-      const x = (r() * w) | 0, y = (h * (.25 + r() * .5)) | 0, c = r() < .5 ? '#d9783c' : '#3aa6b5', d = r() < .5 ? 1 : -1;
-      E(x, y, 5, 3, c); L(x - 5 * d, y, x - 9 * d, y - 3, c); L(x - 5 * d, y, x - 9 * d, y + 3, c); P(x + 3 * d, y - 1, '#06182a');
+    for (let i = 0; i < 40; i++) {
+      const x = r() * w, y = r() * H, len = 7 + r() * 8, seed = 100 + i;
+      wrap(o => branch(x, y + o, len, -Math.PI / 2, 3, CC[i % CC.length], rng(seed)));
     }
-    // seafloor shadow
-    g.fillStyle = 'rgba(2,10,22,.5)'; g.fillRect(0, h - 6, w, 6);
+
+    fish = Array.from({ length: 22 }, (_, i) => ({
+      x: r() * w, y: r() * H, v: .06 + r() * .22, d: r() < .5 ? 1 : -1, s: 3 + (r() * 4 | 0), ph: r() * 6.28,
+      c: r() < .5 ? '#d9783c' : '#3aa6b5', dc: r() < .5 ? '#67e8f9' : '#c084fc'
+    }));
   }
+
+  function drawFish(now, dt, sp) {
+    const deep = typeof currentDepthMeters === 'number' && currentDepthMeters > 1500;
+    fish.forEach(f => {
+      f.x += f.d * f.v * (1 + sp * 1.4) * dt;
+      if (f.x > w + 14) f.x = -14; else if (f.x < -14) f.x = w + 14;
+      let sy = mod(f.y - cam, H);
+      if (sy > h + 14) sy -= H;
+      if (sy < -14 || sy > h + 14) return;
+      const y = (sy + Math.sin(now / 600 + f.ph) * 1.6) | 0, x = f.x | 0, c = deep ? f.dc : f.c, ry = Math.ceil(f.s * .55);
+      g.fillStyle = c;
+      for (let j = -ry; j <= ry; j++) { const k = Math.round(f.s * Math.sqrt(1 - (j * j) / (ry * ry))); g.fillRect(x - k, y + j, 2 * k + 1, 1); }
+      const flap = (Math.floor(now / 170 + f.ph) % 2) ? 1 : 2, tx = x - f.d * (f.s + 1);
+      g.fillRect(tx - (f.d > 0 ? 2 : 0), y - flap, 3, 1); g.fillRect(tx - (f.d > 0 ? 1 : 0), y, 2, 1); g.fillRect(tx - (f.d > 0 ? 2 : 0), y + flap, 3, 1);
+      g.fillStyle = '#06182a'; g.fillRect(x + f.d * (f.s >> 1), y - 1, 1, 1);
+    });
+  }
+
+  let lastT = performance.now();
+  (function frame(now) {
+    const dt = Math.min(2.5, (now - lastT) / 16.67); lastT = now;
+    if (!document.hidden && w) {
+      const sp = typeof diveBurstSpeed === 'number' ? diveBurstSpeed : 0;
+      cam = mod(cam + (0.02 + sp * 0.9) * dt, H);     // slow drift always, fast scroll while diving
+      g.clearRect(0, 0, w, h);
+      g.drawImage(sc, 0, -cam);
+      g.drawImage(sc, 0, H - cam);
+      drawFish(now, dt, sp);
+    }
+    requestAnimationFrame(frame);
+  })(lastT);
   paint();
   addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) > 40) paint(); });   // ignore phone-keyboard resizes
 })();
