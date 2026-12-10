@@ -676,15 +676,15 @@
 
     .chip-btn {
       flex: 1;
-      min-width: 82px;
+      min-width: 72px;
       background: rgba(6, 20, 38, 0.65);
       border: 1.5px solid rgba(125, 211, 252, 0.22);
       color: #e0f2fe;
-      padding: 11px 14px;
+      padding: 11px 12px;
       border-radius: 13px;
       font-family: inherit;
       font-weight: 700;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       cursor: pointer;
       transition: all 0.18s ease;
     }
@@ -1130,6 +1130,7 @@
           <h3 style="margin-bottom:10px;">⚓ Create a Room</h3>
           <label class="field-label">Questions in 1 Run</label>
           <div class="chip-row" id="mp-count-chips" style="margin-bottom:12px;">
+            <button class="chip-btn" data-val="test">Test (3 Qs)</button>
             <button class="chip-btn active" data-val="5">5 Qs</button>
             <button class="chip-btn" data-val="10">10 Qs</button>
             <button class="chip-btn" data-val="15">15 Qs</button>
@@ -1306,7 +1307,44 @@
       { emoji: '🐡', name: 'Puffer' }
     ];
 
-    /* Fixed 16-question bank for Multiplayer mode (shuffled randomly per match) */
+    /* 3 Fixed Test Questions for Multiplayer "Test" mode */
+    const MULTIPLAYER_TEST_QUESTIONS = [
+      {
+        category: 'City Ending in "O"',
+        prompt: 'Name a real city or town anywhere in the world whose English name ends with the letter O.',
+        answers: {
+          1: ['Tokyo', 'Toronto', 'Cairo', 'Chicago', 'Rio de Janeiro'],
+          2: ['Kyoto', 'Orlando', 'Oslo', 'San Francisco', 'Sapporo'],
+          3: ['Bilbao', 'Palermo', 'Porto', 'Santiago', 'Quito'],
+          4: ['Malabo', 'Bamako', 'Maputo', 'Oporto', 'Toledo'],
+          5: ['Ouagadougou', 'Paramaribo', 'Yamoussoukro', 'Hermosillo', 'Laredo']
+        }
+      },
+      {
+        category: 'Wearable Electronic Device',
+        prompt: 'Name an electronic device designed to be worn on the body.',
+        answers: {
+          1: ['Smartwatch', 'Wireless Earbuds', 'Earphones', 'Headphones', 'Fitness Tracker'],
+          2: ['VR Headset', 'Smart Glasses', 'Hearing Aid', 'Bluetooth Headset'],
+          3: ['Smart Ring', 'Body Camera', 'Pedometer', 'Chest Strap Heart Rate Monitor'],
+          4: ['Pacemaker', 'Insulin Pump', 'Holter Monitor', 'Ankle Monitor'],
+          5: ['Cochlear Implant', 'Exoskeleton Suit', 'EEG Headband', 'Haptic Vest']
+        }
+      },
+      {
+        category: 'Movie Starring a Talking Animal',
+        prompt: 'Name a feature film where the main protagonist (or co-lead) is a talking animal.',
+        answers: {
+          1: ['The Lion King', 'Zootopia', 'Kung Fu Panda', 'Madagascar', 'Finding Nemo'],
+          2: ['Ratatouille', 'Puss in Boots', 'Paddington', 'Alvin and the Chipmunks', 'Stuart Little'],
+          3: ['Babe', 'Rango', 'Fantastic Mr. Fox', 'Bolt', 'Brother Bear'],
+          4: ["Charlotte's Web", 'Chicken Run', 'The Secret of NIMH', 'Watership Down', 'Over the Hedge'],
+          5: ['Isle of Dogs', 'Felidae', 'Animal Farm', 'The Plague Dogs', 'Bambi']
+        }
+      }
+    ];
+
+    /* Fixed 16-question bank for standard Multiplayer runs */
     const MULTIPLAYER_FIXED_QUESTIONS = [
       {
         category: 'Country Ending in "-ia"',
@@ -1521,6 +1559,10 @@
 
     function nameHTML(p) {
       return `<span class="${isMePlayer(p) ? 'me-name' : ''}">${esc(p.name)}</span>`;
+    }
+
+    function formatRunSetting(count, isTest) {
+      return isTest ? `Test (${count} Qs)` : `${count} Qs`;
     }
 
     function showStartCountdown(sec) {
@@ -1837,6 +1879,7 @@
       avatar: '🐬',
       mode: 'single',
       questionCount: 5,
+      mpIsTest: false,
       timeLimit: 30,
       questions: [],
       currentIndex: 0,
@@ -1925,14 +1968,23 @@
         btn.addEventListener('click', () => {
           container.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
-          callback(Number(btn.dataset.val));
+          const raw = btn.dataset.val;
+          callback(raw === 'test' ? 'test' : Number(raw));
         });
       });
     }
 
     bindChipGroup('sp-count-chips', val => { state.questionCount = val; });
     bindChipGroup('sp-time-chips', val => { state.timeLimit = val; });
-    bindChipGroup('mp-count-chips', val => { state.questionCount = val; });
+    bindChipGroup('mp-count-chips', val => {
+      if (val === 'test') {
+        state.mpIsTest = true;
+        state.questionCount = MULTIPLAYER_TEST_QUESTIONS.length;
+      } else {
+        state.mpIsTest = false;
+        state.questionCount = val;
+      }
+    });
     bindChipGroup('mp-time-chips', val => { state.timeLimit = val; });
 
     document.getElementById('sound-toggle-btn').addEventListener('click', (e) => {
@@ -1972,12 +2024,22 @@
     document.getElementById('btn-choose-single').addEventListener('click', () => {
       syncProfileFromInputs();
       state.mode = 'single';
+      const activeSp = document.querySelector('#sp-count-chips .chip-btn.active');
+      state.questionCount = activeSp ? Number(activeSp.dataset.val) : 5;
       showScreen('screen-single-setup');
     });
 
     document.getElementById('btn-choose-multi').addEventListener('click', () => {
       syncProfileFromInputs();
       state.mode = 'multi';
+      const activeMp = document.querySelector('#mp-count-chips .chip-btn.active');
+      if (activeMp && activeMp.dataset.val === 'test') {
+        state.mpIsTest = true;
+        state.questionCount = MULTIPLAYER_TEST_QUESTIONS.length;
+      } else {
+        state.mpIsTest = false;
+        state.questionCount = activeMp ? Number(activeMp.dataset.val) : 5;
+      }
       showScreen('screen-multi-entry');
     });
 
@@ -2047,7 +2109,6 @@
         return { ...localResult, source: 'local' };
       }
 
-      /* Multiplayer uses strictly the pasted fixed question & answer list */
       if (state.mode === 'multi') {
         return { ...localResult, source: 'fixed-list' };
       }
@@ -2103,8 +2164,9 @@
       return shuffled.slice(0, Math.min(count, shuffled.length));
     }
 
-    function pickMultiplayerFixedQuestions(count) {
-      return pickRandomQuestions(count, MULTIPLAYER_FIXED_QUESTIONS);
+    function pickMultiplayerFixedQuestions(count, isTest = false) {
+      const pool = isTest ? MULTIPLAYER_TEST_QUESTIONS : MULTIPLAYER_FIXED_QUESTIONS;
+      return pickRandomQuestions(count, pool);
     }
 
     // SINGLEPLAYER START
@@ -2636,7 +2698,8 @@
       document.getElementById('lobby-start-btn').style.display = 'block';
       document.getElementById('retry-join-btn').style.display = 'none';
       document.getElementById('guest-wait-msg').style.display = 'none';
-      document.getElementById('lobby-settings-summary').textContent = `${state.questionCount} Qs • ${state.timeLimit}s`;
+      document.getElementById('lobby-settings-summary').textContent =
+        `${formatRunSetting(state.questionCount, state.mpIsTest)} • ${state.timeLimit}s`;
       document.getElementById('relay-dot').classList.remove('online');
       document.getElementById('relay-status-text').textContent = 'Registering room on Ocean Relay...';
 
@@ -2826,6 +2889,7 @@
         type: 'LOBBY_UPDATE',
         players: state.players,
         questionCount: state.questionCount,
+        mpIsTest: state.mpIsTest,
         timeLimit: state.timeLimit
       });
     }
@@ -2859,7 +2923,7 @@
         return;
       }
       if (state.startingGame) return;
-      state.questions = pickMultiplayerFixedQuestions(state.questionCount);
+      state.questions = pickMultiplayerFixedQuestions(state.questionCount, state.mpIsTest);
       state.currentIndex = 0;
       state.score = 0;
       state.totalDepth = 0;
@@ -2965,12 +3029,15 @@
       if (data.type === 'LOBBY_UPDATE') {
         state.players = data.players;
         state.questionCount = data.questionCount;
+        state.mpIsTest = Boolean(data.mpIsTest);
         state.timeLimit = data.timeLimit;
-        document.getElementById('lobby-settings-summary').textContent = `${state.questionCount} Qs • ${state.timeLimit}s`;
+        document.getElementById('lobby-settings-summary').textContent =
+          `${formatRunSetting(state.questionCount, state.mpIsTest)} • ${state.timeLimit}s`;
         renderLobbyPlayers();
       } else if (data.type === 'START_QUESTION') {
         if (data.index === 0 || state.questions.length !== data.total) state.questions = new Array(data.total).fill(null);
         state.questions[data.index] = data.question;
+        state.questionCount = data.total;
         state.currentIndex = data.index;
         state.timeLimit = data.timeLimit;
         state.players = data.players || state.players;
