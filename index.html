@@ -1022,7 +1022,7 @@
 
   <div id="tier-pop-overlay">
     <div class="tier-pop-card" id="tier-pop-card">
-      <div class="tier-pop-title" id="tier-pop-title">ONE IN KRILLION!</div>
+      <div class="tier-pop-title" id="tier-pop-title">ONE IN A KRILLION!</div>
       <div class="tier-pop-sub" id="tier-pop-sub">+5 Points • Plunging 1,200m!</div>
     </div>
   </div>
@@ -1065,7 +1065,7 @@
         <span class="rarity-pill" style="color:var(--tier-2)">🟢 Uncommon +2</span>
         <span class="rarity-pill" style="color:var(--tier-3)">🔵 Rare +3</span>
         <span class="rarity-pill" style="color:var(--tier-4)">🟣 Deep Cut +4</span>
-        <span class="rarity-pill" style="color:var(--tier-5)">🟡 One in Krillion +5</span>
+        <span class="rarity-pill" style="color:var(--tier-5)">🟡 One in a Krillion +5</span>
       </div>
 
       <div style="margin-bottom:18px;">
@@ -1084,12 +1084,10 @@
           <button class="mode-card" id="btn-choose-single">
             <span class="mode-icon">🤿</span>
             <h3>Singleplayer</h3>
-            <p>Solo deep-sea dive. Retry unmatched answers until time runs out!</p>
           </button>
           <button class="mode-card" id="btn-choose-multi">
             <span class="mode-icon">🐋</span>
             <h3>Multiplayer</h3>
-            <p>Fixed 16-question pool in random order via live room code.</p>
           </button>
         </div>
       </div>
@@ -1109,9 +1107,8 @@
 
       <label class="field-label">Time Per Question</label>
       <div class="chip-row" id="sp-time-chips">
-        <button class="chip-btn" data-val="15">15 Seconds</button>
-        <button class="chip-btn active" data-val="30">30 Seconds</button>
-        <button class="chip-btn" data-val="45">45 Seconds</button>
+        <button class="chip-btn active" data-val="45">45 Seconds</button>
+        <button class="chip-btn" data-val="60">60 Seconds</button>
       </div>
 
       <div style="display:flex;gap:12px;margin-top:24px;">
@@ -1128,19 +1125,16 @@
       <div class="mode-grid">
         <div style="background:rgba(6,20,38,0.65);border:1px solid rgba(125,211,252,0.24);border-radius:20px;padding:18px;">
           <h3 style="margin-bottom:10px;">⚓ Create a Room</h3>
-          <label class="field-label">Questions in 1 Run</label>
+          <label class="field-label">Game Mode</label>
           <div class="chip-row" id="mp-count-chips" style="margin-bottom:12px;">
-            <button class="chip-btn" data-val="test">Test (3 Qs)</button>
-            <button class="chip-btn active" data-val="5">5 Qs</button>
-            <button class="chip-btn" data-val="10">10 Qs</button>
-            <button class="chip-btn" data-val="15">15 Qs</button>
+            <button class="chip-btn active" data-val="test">Test (3 Qs)</button>
+            <button class="chip-btn" data-val="comp">Competition (7 Qs)</button>
           </div>
 
           <label class="field-label">Time Per Question</label>
           <div class="chip-row" id="mp-time-chips" style="margin-bottom:14px;">
-            <button class="chip-btn" data-val="15">15s</button>
-            <button class="chip-btn active" data-val="30">30s</button>
-            <button class="chip-btn" data-val="45">45s</button>
+            <button class="chip-btn active" data-val="45">45s</button>
+            <button class="chip-btn" data-val="60">60s</button>
           </div>
 
           <button class="primary-btn" id="mp-create-btn">Create Room</button>
@@ -1157,10 +1151,6 @@
             <button class="primary-btn" id="mp-join-btn">Join Room</button>
           </div>
         </div>
-      </div>
-
-      <div class="net-tip">
-        💡 <strong>Multiplayer Tip:</strong> Host the HTML file on GitHub Pages (HTTPS) and keep the host's browser tab open. If joining on mobile data/university Wi-Fi, our multi-relay ICE + TURN fallback will automatically connect you.
       </div>
 
       <div style="margin-top:16px;">
@@ -1309,39 +1299,58 @@
 
     /* 3 Fixed Test Questions for Multiplayer "Test" mode */
     const MULTIPLAYER_TEST_QUESTIONS = [
-      {
-        category: 'City Ending in "O"',
-        prompt: 'Name a real city or town anywhere in the world whose English name ends with the letter O.',
-        answers: {
-          1: ['Tokyo', 'Toronto', 'Cairo', 'Chicago', 'Rio de Janeiro'],
-          2: ['Kyoto', 'Orlando', 'Oslo', 'San Francisco', 'Sapporo'],
-          3: ['Bilbao', 'Palermo', 'Porto', 'Santiago', 'Quito'],
-          4: ['Malabo', 'Bamako', 'Maputo', 'Oporto', 'Toledo'],
-          5: ['Ouagadougou', 'Paramaribo', 'Yamoussoukro', 'Hermosillo', 'Laredo']
-        }
-      },
-      {
-        category: 'Wearable Electronic Device',
-        prompt: 'Name an electronic device designed to be worn on the body.',
-        answers: {
-          1: ['Smartwatch', 'Wireless Earbuds', 'Earphones', 'Headphones', 'Fitness Tracker'],
-          2: ['VR Headset', 'Smart Glasses', 'Hearing Aid', 'Bluetooth Headset'],
-          3: ['Smart Ring', 'Body Camera', 'Pedometer', 'Chest Strap Heart Rate Monitor'],
-          4: ['Pacemaker', 'Insulin Pump', 'Holter Monitor', 'Ankle Monitor'],
-          5: ['Cochlear Implant', 'Exoskeleton Suit', 'EEG Headband', 'Haptic Vest']
-        }
-      },
-      {
-        category: 'Movie Starring a Talking Animal',
+      { category: 'Noble Gas Element',
+        prompt: 'Name one of the seven noble gas elements on the periodic table (Group 18).',
+        answers: { 1: ['Helium','Neon'], 2: ['Argon'], 3: ['Krypton'], 4: ['Xenon'], 5: ['Radon','Oganesson'] } },
+      { category: 'Movie Starring a Talking Animal',
         prompt: 'Name a feature film where the main protagonist (or co-lead) is a talking animal.',
         answers: {
-          1: ['The Lion King', 'Zootopia', 'Kung Fu Panda', 'Madagascar', 'Finding Nemo'],
-          2: ['Ratatouille', 'Puss in Boots', 'Paddington', 'Alvin and the Chipmunks', 'Stuart Little'],
-          3: ['Babe', 'Rango', 'Fantastic Mr. Fox', 'Bolt', 'Brother Bear'],
-          4: ["Charlotte's Web", 'Chicken Run', 'The Secret of NIMH', 'Watership Down', 'Over the Hedge'],
-          5: ['Isle of Dogs', 'Felidae', 'Animal Farm', 'The Plague Dogs', 'Bambi']
-        }
-      }
+          1: ['The Lion King','Zootopia','Kung Fu Panda','Madagascar','Finding Nemo'],
+          2: ['Ratatouille','Puss in Boots','Paddington','Alvin and the Chipmunks','Stuart Little'],
+          3: ['Babe','Rango','Fantastic Mr. Fox','Bolt','Brother Bear'],
+          4: ["Charlotte's Web",'Chicken Run','The Secret of NIMH','Watership Down','Over the Hedge'],
+          5: ['Isle of Dogs','Felidae','Animal Farm','The Plague Dogs','Bambi'] } },
+      { category: 'Month with Exactly 30 Days',
+        prompt: 'Name a calendar month that has exactly 30 days (not 31, not 28/29).',
+        answers: { 1: ['April'], 2: ['June'], 3: ['September'], 4: ['November'], 5: [] } }
+    ];
+
+    const MULTIPLAYER_COMP_QUESTIONS = [
+      { category: 'Synonym for "Smart"',
+        prompt: 'Give an adjective meaning smart or mentally sharp.',
+        answers: { 1: ['Clever','Intelligent','Bright','Genius'], 2: ['Brilliant','Sharp','Wise','Brainy'],
+          3: ['Witty','Savvy','Gifted','Resourceful'], 4: ['Astute','Shrewd','Perceptive','Acute'],
+          5: ['Sagacious','Perspicacious','Erudite','Incisive'] } },
+      { category: 'Synonym for "Difficult"',
+        prompt: 'Give an adjective meaning difficult or requiring great effort.',
+        answers: { 1: ['Hard','Tough','Challenging','Complicated'], 2: ['Tricky','Complex','Demanding','Rough'],
+          3: ['Strenuous','Grueling','Severe','Daunting'], 4: ['Arduous','Laborious','Formidable','Taxing'],
+          5: ['Onerous','Herculean','Abstruse','Tortuous'] } },
+      { category: 'Official Currency of Europe or Asia',
+        prompt: 'Name an official national currency currently used in a European or Asian country.',
+        answers: { 1: ['Ringgit','Euro','Yen','Pound Sterling','Yuan','Renminbi'],
+          2: ['Rupiah','Baht','Won','Rupee','Singapore Dollar'],
+          3: ['Philippine Peso','Peso','Dong','Turkish Lira','Lira','Swiss Franc','Ruble'],
+          4: ['Kip','Kyat','Riel','Norwegian Krone','Danish Krone','Krone','Zloty'],
+          5: ['Tenge','Tugrik','Forint','Dram','Lari'] } },
+      { category: 'Synonym for "Happy"',
+        prompt: 'Give an adjective that is a direct synonym for happy.',
+        answers: { 1: ['Glad','Joyful','Cheerful','Excited'], 2: ['Delighted','Pleased','Thrilled','Content'],
+          3: ['Ecstatic','Overjoyed','Elated','Merry'], 4: ['Jovial','Blissful','Radiant','Gleeful'],
+          5: ['Jubilant','Euphoric','Buoyant','Mirthful'] } },
+      { category: 'Standard Chess Piece',
+        prompt: 'Name one of the six types of pieces used in standard chess.',
+        answers: { 1: ['King','Queen'], 2: ['Pawn'], 3: ['Knight'], 4: ['Bishop'], 5: ['Rook'] } },
+      { category: 'Country Ending in "-ia"',
+        prompt: 'Name a sovereign country whose English name ends with the letters -ia.',
+        answers: { 1: ['Malaysia','Indonesia','India','Australia','Russia'], 2: ['Cambodia','Nigeria','Colombia','Syria','Romania'],
+          3: ['Mongolia','Ethiopia','Croatia','Bolivia','Tunisia'], 4: ['Estonia','Latvia','Lithuania','Namibia','Zambia'],
+          5: ['Gambia','Liberia','Slovenia','Slovakia','Mauritania'] } },
+      { category: 'Synonym for "To Look" (Quick Glance)',
+        prompt: 'Give a verb meaning to look, especially a brief, casual, or targeted look.',
+        answers: { 1: ['Peek','Glance','Watch','Stare'], 2: ['Peep','Glimpse','Scan','Spot'],
+          3: ['Gaze','Peer','Observe','Inspect'], 4: ['Skim','Browse','Eye','Squint'],
+          5: ['Peruse','Ogle','Gawk','Scrutinize'] } }
     ];
 
     /* Fixed 16-question bank for standard Multiplayer runs */
@@ -1508,7 +1517,7 @@
           2: ['June'],
           3: ['September'],
           4: ['November'],
-          5: ['None']
+          5: []
         }
       },
       {
@@ -1562,7 +1571,7 @@
     }
 
     function formatRunSetting(count, isTest) {
-      return isTest ? `Test (${count} Qs)` : `${count} Qs`;
+      return isTest ? `Test (${count} Qs)` : `Competition (${count} Qs)`;
     }
 
     function showStartCountdown(sec) {
@@ -1880,14 +1889,14 @@
       mode: 'single',
       questionCount: 5,
       mpIsTest: false,
-      timeLimit: 30,
+      timeLimit: 45,
       questions: [],
       currentIndex: 0,
       score: 0,
       totalDepth: 0,
       timerInterval: null,
       autoAdvanceTimeout: null,
-      timeLeft: 30,
+      timeLeft: 45,
       lockedCurrent: false,
       isEvaluating: false,
       roundRevealed: false,
@@ -1908,7 +1917,7 @@
       2: { shortTitle: 'UNCOMMON!', label: 'UNCOMMON • +2 PTS', color: '#34d399', depthGain: 220 },
       3: { shortTitle: 'RARE!', label: 'RARE • +3 PTS', color: '#38bdf8', depthGain: 450 },
       4: { shortTitle: 'DEEP CUT!', label: 'DEEP CUT • +4 PTS', color: '#c084fc', depthGain: 780 },
-      5: { shortTitle: 'ONE IN KRILLION!', label: 'ONE IN KRILLION • +5 PTS', color: '#fbbf24', depthGain: 1200 }
+      5: { shortTitle: 'ONE IN A KRILLION!', label: 'ONE IN A KRILLION • +5 PTS', color: '#fbbf24', depthGain: 1200 }
     };
 
     function showToast(msg) {
@@ -1969,7 +1978,7 @@
           container.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
           const raw = btn.dataset.val;
-          callback(raw === 'test' ? 'test' : Number(raw));
+          callback(isNaN(Number(raw)) ? raw : Number(raw));
         });
       });
     }
@@ -1977,13 +1986,8 @@
     bindChipGroup('sp-count-chips', val => { state.questionCount = val; });
     bindChipGroup('sp-time-chips', val => { state.timeLimit = val; });
     bindChipGroup('mp-count-chips', val => {
-      if (val === 'test') {
-        state.mpIsTest = true;
-        state.questionCount = MULTIPLAYER_TEST_QUESTIONS.length;
-      } else {
-        state.mpIsTest = false;
-        state.questionCount = val;
-      }
+      state.mpIsTest = (val === 'test');
+      state.questionCount = state.mpIsTest ? MULTIPLAYER_TEST_QUESTIONS.length : MULTIPLAYER_COMP_QUESTIONS.length;
     });
     bindChipGroup('mp-time-chips', val => { state.timeLimit = val; });
 
@@ -2038,7 +2042,7 @@
         state.questionCount = MULTIPLAYER_TEST_QUESTIONS.length;
       } else {
         state.mpIsTest = false;
-        state.questionCount = activeMp ? Number(activeMp.dataset.val) : 5;
+        state.questionCount = MULTIPLAYER_COMP_QUESTIONS.length;
       }
       showScreen('screen-multi-entry');
     });
@@ -2165,8 +2169,8 @@
     }
 
     function pickMultiplayerFixedQuestions(count, isTest = false) {
-      const pool = isTest ? MULTIPLAYER_TEST_QUESTIONS : MULTIPLAYER_FIXED_QUESTIONS;
-      return pickRandomQuestions(count, pool);
+      const pool = isTest ? MULTIPLAYER_TEST_QUESTIONS : MULTIPLAYER_COMP_QUESTIONS;
+      return pickRandomQuestions(pool.length, pool);
     }
 
     // SINGLEPLAYER START
