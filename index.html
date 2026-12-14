@@ -1000,6 +1000,7 @@
       transform: translateX(-50%) translateY(0);
     }
   </style>
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
   <canvas id="ocean-canvas"></canvas>
@@ -3986,5 +3987,121 @@
       #depth-gauge .gauge-title { display: none; }
     }
   </style>
+<style id="krillion-v10-css">
+#fs-btn .fs-t{margin-left:4px}
+.top-actions{flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:640px){#fs-btn .fs-t{display:none}#fs-btn{padding:7px 10px}}
+.podium-col.rv-hide{position:relative}
+.podium-col.rv-hide > *{visibility:hidden}
+.podium-col.rv-hide::after{content:'?';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 3rem 'Fredoka',sans-serif;color:#7dd3fc}
+.final-table tr.rv-hide td{visibility:hidden}
+.podium-col.rv-pop{animation:rvPop .6s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes rvPop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+#rv-btn{margin:4px 0 16px}
+#rv-msg{text-align:center;color:#7dd3fc;font-weight:700;margin:4px 0 16px}
+</style>
+<script id="krillion-v10">
+(() => {
+  /* 1. Accept base words for answers ending in -ed / -ing (e.g. Excited -> Excite) */
+  const _ev = evaluateAnswer;
+  evaluateAnswer = function (q, raw) {
+    const r = _ev(q, raw);
+    if (r.tier > 0) return r;
+    const x = normalizePhrase(raw);
+    if (!x || x.length < 3 || /[\s-]/.test(x)) return r;
+    for (let t = 1; t <= 5; t++) for (const c of q.answers[t] || []) {
+      const n = normalizePhrase(c);
+      if (n.length < 5 || /[\s-]/.test(n)) continue;
+      const suf = n.endsWith('ing') ? 3 : n.endsWith('ed') ? 2 : 0;
+      if (!suf) continue;
+      const b = n.slice(0, -suf), s = [b, b + 'e'];
+      if (b.length > 3 && b[b.length - 1] === b[b.length - 2]) s.push(b.slice(0, -1));
+      if (s.includes(x)) return { tier: t, points: t, matched: c };
+    }
+    return r;
+  };
+
+  /* 2. Full screen button (top right) */
+  const de = document.documentElement;
+  const reqFs = de.requestFullscreen || de.webkitRequestFullscreen;
+  const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
+  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const fb = document.createElement('button');
+  fb.className = 'icon-btn'; fb.id = 'fs-btn';
+  const upd = () => { fb.innerHTML = (isFs() ? '🗗' : '⛶') + '<span class="fs-t">' + (isFs() ? 'Exit' : 'Full') + '</span>'; };
+  fb.addEventListener('click', async () => {
+    if (!reqFs) { showToast('On iPhone: tap Share, then "Add to Home Screen" to play full screen.'); return; }
+    try { if (isFs()) await exitFs.call(document); else await reqFs.call(de); }
+    catch (e) { showToast('Full screen is not available here.'); }
+  });
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, upd));
+  document.querySelector('.top-actions').appendChild(fb);
+  upd();
+
+  /* 3. Competition: hidden leaderboard, host reveals #4, #3, #2, #1 */
+  const _fp = showFinalPodium;
+  showFinalPodium = function (ranked) {
+    _fp(ranked);
+    ['rv-btn', 'rv-msg'].forEach(i => { const e = document.getElementById(i); if (e) e.remove(); });
+    window.__rvApply = null;
+    if (!(state.mode === 'multi' && !state.mpIsTest)) return;
+
+    const n = ranked.length, start = Math.max(1, Math.min(4, n)), steps = [];
+    for (let r = start; r >= 1; r--) steps.push(r);
+    const logBtn = document.getElementById('log-btn');
+    const flog = document.getElementById('final-log');
+    const sum = document.getElementById('final-depth-summary');
+    const sumText = sum.textContent;
+    sum.textContent = 'Who won the expedition? 🥁';
+    if (flog) flog.style.display = 'none';
+    if (logBtn) logBtn.style.display = 'none';
+    for (let k = 1; k <= 3; k++) if (ranked[k - 1]) document.querySelector('.podium-col.rank-' + k).classList.add('rv-hide');
+    document.querySelectorAll('#rest-leaderboard tbody tr').forEach(tr => tr.classList.add('rv-hide'));
+
+    const podium = document.getElementById('podium-grid');
+    const ctl = document.createElement('div');
+    let idx = 0;
+    const labelFor = r => r === 1 ? '🏆 Reveal #1 Winner!' : (r === 4 && n > 4) ? '🥁 Reveal #4 & below' : '🥁 Reveal #' + r;
+    if (state.isHost) {
+      ctl.id = 'rv-btn';
+      const b = document.createElement('button');
+      b.className = 'primary-btn'; b.textContent = labelFor(steps[0]);
+      b.addEventListener('click', () => {
+        const r = steps[idx];
+        broadcastToGuests({ type: 'REVEAL_RANK', rank: r });
+        window.__rvApply(r);
+        const nb = document.querySelector('#rv-btn button');
+        if (nb && idx < steps.length) nb.textContent = labelFor(steps[idx]);
+      });
+      ctl.appendChild(b);
+    } else {
+      ctl.id = 'rv-msg'; ctl.textContent = 'Waiting for the host to reveal the ranking...';
+    }
+    podium.parentNode.insertBefore(ctl, podium);
+
+    window.__rvApply = r => {
+      if (r >= 4) document.querySelectorAll('#rest-leaderboard tr.rv-hide').forEach(t => t.classList.remove('rv-hide'));
+      else {
+        const c = document.querySelector('.podium-col.rank-' + r);
+        if (c) { c.classList.remove('rv-hide'); c.classList.add('rv-pop'); }
+      }
+      playDiveSound(r === 1 ? 5 : 3);
+      idx = steps.indexOf(r) + 1;
+      if (idx >= steps.length) {
+        sum.textContent = sumText;
+        if (flog) flog.style.display = '';
+        if (logBtn) logBtn.style.display = 'inline-flex';
+        ctl.remove();
+      } else if (!state.isHost) ctl.textContent = 'Next reveal: #' + steps[idx] + '...';
+    };
+  };
+
+  const _hg = handleGuestReceivedData;
+  handleGuestReceivedData = function (d) {
+    if (d && d.type === 'REVEAL_RANK') { if (window.__rvApply) window.__rvApply(d.rank); return; }
+    _hg(d);
+  };
+})();
+</script>
 </body>
 </html>
